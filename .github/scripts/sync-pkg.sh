@@ -138,7 +138,7 @@ commit_and_push() {
     return 0
   fi
   sync_time="$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S')"
-  git commit -q -m "chore: 同步 ${sync_time} (${sha})"
+  git commit -q -m "chore: 同步 ${sync_time}"
 
   branch="$(git rev-parse --abbrev-ref HEAD)"
   for i in 1 2 3; do
