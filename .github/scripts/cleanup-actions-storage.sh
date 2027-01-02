@@ -32,10 +32,10 @@ require_positive_integer RUN_KEEP_PER_WORKFLOW "$RUN_KEEP_PER_WORKFLOW"
 
 cache_group() {
 	case "$1" in
-		openwrt-dl-arm64-*|immortalwrt-dl-arm64-*) printf 'dl-arm64\n' ;;
-		openwrt-dl-amd64-*|immortalwrt-dl-amd64-*) printf 'dl-amd64\n' ;;
-		openwrt-sdk-arm64-*|immortalwrt-sdk-arm64-*) printf 'sdk-arm64\n' ;;
-		openwrt-sdk-amd64-*|immortalwrt-sdk-amd64-*) printf 'sdk-amd64\n' ;;
+		immortalwrt-dl-arm64-*) printf 'dl-arm64\n' ;;
+		immortalwrt-dl-amd64-*) printf 'dl-amd64\n' ;;
+		immortalwrt-sdk-arm64-*) printf 'sdk-arm64\n' ;;
+		immortalwrt-sdk-amd64-*) printf 'sdk-amd64\n' ;;
 	esac
 }
 

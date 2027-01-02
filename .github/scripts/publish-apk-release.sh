@@ -146,7 +146,7 @@ cp "$work/manifest.tsv" "$work/index/APK-MANIFEST.tsv"
 notes="$work/release_notes.md"
 packages_display="${PACKAGES_DISPLAY//,/, }"
 {
-	printf 'OpenWrt 软件包（%s）\n\n' "$PLATFORM_NAME"
+	printf 'ImmortalWrt 软件包（%s）\n\n' "$PLATFORM_NAME"
 	printf -- '- 平台：%s\n' "$PLATFORM_NAME"
 	printf -- '- 架构：%s\n' "$ARCHITECTURE"
 	printf -- '- SDK 目标：%s\n' "$SDK_TARGET"

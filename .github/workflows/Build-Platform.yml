@@ -90,7 +90,7 @@ jobs:
             git diff --name-only
           fi
 
-      - name: 准备 OpenWrt SDK
+      - name: 准备 ImmortalWrt SDK
         uses: ./.github/actions/setup-sdk
         with:
           platform: ${{ inputs.platform }}
@@ -101,16 +101,16 @@ jobs:
       - name: 缓存软件包下载
         uses: actions/cache@v4
         with:
-          path: ~/.cache/openwrt-dl/${{ inputs.platform }}
-          key: openwrt-dl-${{ inputs.platform }}-${{ inputs.packages_hash }}
+          path: ~/.cache/immortalwrt-dl/${{ inputs.platform }}
+          key: immortalwrt-dl-${{ inputs.platform }}-${{ inputs.packages_hash }}
           restore-keys: |
-            openwrt-dl-${{ inputs.platform }}-
+            immortalwrt-dl-${{ inputs.platform }}-
 
       - name: 准备软件包下载目录
         run: |
-          mkdir -p "$HOME/.cache/openwrt-dl/${{ inputs.platform }}"
+          mkdir -p "$HOME/.cache/immortalwrt-dl/${{ inputs.platform }}"
           rm -rf "$SDK_ROOT/dl"
-          ln -s "$HOME/.cache/openwrt-dl/${{ inputs.platform }}" "$SDK_ROOT/dl"
+          ln -s "$HOME/.cache/immortalwrt-dl/${{ inputs.platform }}" "$SDK_ROOT/dl"
 
       - name: 编译软件包
         id: build
@@ -185,7 +185,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-          RELEASE_TITLE: OpenWrt 软件包 (${{ inputs.platform_name }})
+          RELEASE_TITLE: ImmortalWrt 软件包 (${{ inputs.platform_name }})
           PLATFORM_NAME: ${{ inputs.platform_name }}
           ARCHITECTURE: ${{ inputs.architecture }}
           SDK_TARGET: ${{ inputs.target }}/${{ inputs.subtarget }}
