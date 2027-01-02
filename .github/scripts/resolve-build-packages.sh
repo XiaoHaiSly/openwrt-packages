@@ -49,9 +49,9 @@ while IFS=$'\t' read -r platform release_tag; do
 	mkdir -p "$state_dir"
 
 	gh release download "$release_tag" --repo "$GITHUB_REPOSITORY" \
-		--pattern PACKAGE-STATE.tsv --pattern APK-MANIFEST.tsv \
+		--pattern APK-MANIFEST.tsv \
 		--dir "$state_dir" --clobber > /dev/null 2>&1 || true
-	touch "$state_dir/PACKAGE-STATE.tsv" "$state_dir/APK-MANIFEST.tsv"
+	touch "$state_dir/APK-MANIFEST.tsv"
 
 	changed=()
 	case "$mode" in
@@ -59,7 +59,7 @@ while IFS=$'\t' read -r platform release_tag; do
 		all) changed=("${all_dirs[@]}") ;;
 		*)
 			for dir in "${all_dirs[@]}"; do
-				old_hash="$(awk -F'\t' -v d="$dir" '$1 == d { print $2; exit }' "$state_dir/PACKAGE-STATE.tsv")"
+				old_hash="$(awk -F'\t' -v d="$dir" '$1 == d { print $6; exit }' "$state_dir/APK-MANIFEST.tsv")"
 				rows="$(awk -F'\t' -v d="$dir" '$1 == d { n++ } END { print n + 0 }' "$state_dir/APK-MANIFEST.tsv")"
 				if [[ $old_hash != "${tree[$dir]}" || $rows -eq 0 ]]; then
 					changed+=("$dir")
@@ -74,7 +74,7 @@ while IFS=$'\t' read -r platform release_tag; do
 		if [[ -z ${tree[$dir]:-} ]]; then
 			removed+=("$dir")
 		fi
-	done < <(cut -f1 "$state_dir/PACKAGE-STATE.tsv" "$state_dir/APK-MANIFEST.tsv" | LC_ALL=C sort -u)
+	done < <(cut -f1 "$state_dir/APK-MANIFEST.tsv" | LC_ALL=C sort -u)
 
 	pkg_hash=""
 	if ((${#changed[@]} > 0)); then

@@ -29,7 +29,7 @@ key_dir="$(mktemp -d)"
 trap 'rm -rf -- "$key_dir"' EXIT
 umask 022
 
-FIXED_FILES=(APK-MANIFEST.tsv PACKAGE-STATE.tsv SHA256SUMS packages.adb public-key.pem)
+FIXED_FILES=(APK-MANIFEST.tsv SHA256SUMS packages.adb public-key.pem)
 
 release_exists=false
 if err="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG" 2>&1 > /dev/null)"; then
@@ -40,12 +40,12 @@ else
 	ci_die "读取 Release $RELEASE_TAG 失败: $err"
 fi
 
-touch "$work/old/PACKAGE-STATE.tsv" "$work/old/APK-MANIFEST.tsv"
+touch "$work/old/APK-MANIFEST.tsv"
 if [[ $release_exists == true ]]; then
 	assets="$(ci_release_assets "$RELEASE_TAG")"
 	if awk -F'\t' '$2 == "APK-MANIFEST.tsv" { found = 1 } END { exit !found }' <<< "$assets"; then
 		gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
-			--pattern PACKAGE-STATE.tsv --pattern APK-MANIFEST.tsv \
+			--pattern APK-MANIFEST.tsv \
 			--dir "$work/old" --clobber || ci_die "下载 Release 里的清单失败"
 	else
 		ci_warn "Release 里还没有 APK-MANIFEST.tsv（首次迁移），将按全新状态发布"
@@ -76,17 +76,17 @@ merge_rows() { # <old-file> <new-file> -> 保留仍存在且未重编的旧行�
 	cat "$2"
 }
 
-merge_rows "$work/old/APK-MANIFEST.tsv" "$work/new/APK-MANIFEST.tsv" > "$work/manifest.tsv"
-
-: > "$work/new/PACKAGE-STATE.tsv"
-while IFS= read -r dir; do
+# 清单第 6 列记录源码树哈希，下次构建据此判断软件包是否变化
+: > "$work/new/manifest-hashed.tsv"
+while IFS=$'\t' read -r dir file name version sum; do
 	[[ -n $dir ]] || continue
-	printf '%s\t%s\n' "$dir" "$(ci_tree_hash "$dir" "$SOURCE_SHA")" >> "$work/new/PACKAGE-STATE.tsv"
-done < "$work/rebuilt.txt"
-merge_rows "$work/old/PACKAGE-STATE.tsv" "$work/new/PACKAGE-STATE.tsv" > "$work/state.tsv"
+	printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$dir" "$file" "$name" "$version" "$sum" \
+		"$(ci_tree_hash "$dir" "$SOURCE_SHA")" >> "$work/new/manifest-hashed.tsv"
+done < "$work/new/APK-MANIFEST.tsv"
+merge_rows "$work/old/APK-MANIFEST.tsv" "$work/new/manifest-hashed.tsv" > "$work/manifest.tsv"
 
 : > "$work/drop.txt"
-while IFS=$'\t' read -r dir file name version sum; do
+while IFS=$'\t' read -r dir file name version sum _; do
 	[[ -n $dir ]] || continue
 	if [[ -f "$work/new/$file" ]]; then
 		cp -p "$work/new/$file" "$work/index/$file"
@@ -103,10 +103,8 @@ done < "$work/manifest.tsv"
 
 if [[ -s $work/drop.txt ]]; then
 	sort -u "$work/drop.txt" -o "$work/drop.txt"
-	for f in manifest state; do
-		awk -F'\t' 'FILENAME == ARGV[1] { drop[$1] = 1; next } !($1 in drop)' "$work/drop.txt" "$work/$f.tsv" > "$work/$f.tsv.tmp"
-		mv "$work/$f.tsv.tmp" "$work/$f.tsv"
-	done
+	awk -F'\t' 'FILENAME == ARGV[1] { drop[$1] = 1; next } !($1 in drop)' "$work/drop.txt" "$work/manifest.tsv" > "$work/manifest.tsv.tmp"
+	mv "$work/manifest.tsv.tmp" "$work/manifest.tsv"
 fi
 
 cut -f2 "$work/manifest.tsv" | LC_ALL=C sort -u > "$work/valid-files.txt"
@@ -144,7 +142,6 @@ else
 	: > "$work/index/SHA256SUMS"
 fi
 cp "$work/manifest.tsv" "$work/index/APK-MANIFEST.tsv"
-cp "$work/state.tsv" "$work/index/PACKAGE-STATE.tsv"
 
 notes="$work/release_notes.md"
 packages_display="${PACKAGES_DISPLAY//,/, }"
@@ -174,7 +171,7 @@ if ((${#new_apks[@]} > 0)); then
 fi
 
 meta=()
-for f in APK-MANIFEST.tsv PACKAGE-STATE.tsv SHA256SUMS; do
+for f in APK-MANIFEST.tsv SHA256SUMS; do
 	if [[ -s $work/index/$f ]]; then meta+=("$work/index/$f"); fi
 done
 if ((${#meta[@]} > 0)); then
